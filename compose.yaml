@@ -1,0 +1,84 @@
+
+services:
+
+  # Laravel application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: laravel_app
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - .:/var/www
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+    networks:
+      - laravel_network
+
+
+  # MySQL database
+  mysql:
+    image: mysql:8.4
+
+    container_name: laravel_mysql
+
+    restart: unless-stopped
+
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: laravel_db
+      MYSQL_USER: laravel_user
+      MYSQL_PASSWORD: secret123
+
+    ports:
+      - "3307:3306"
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - laravel_network
+
+
+  # phpMyAdmin
+  phpmyadmin:
+    image: phpmyadmin:latest
+
+    container_name: laravel_phpmyadmin
+
+    restart: unless-stopped
+
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+
+    ports:
+      - "8080:80"
+
+    depends_on:
+      - mysql
+
+    networks:
+      - laravel_network
+
+
+volumes:
+  mysql_data:
+
+
+networks:
+  laravel_network:
+    driver: bridge
